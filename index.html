@@ -404,9 +404,11 @@ const WS_URL = (() => {
   if (p.get('server')) return p.get('server');
   const host = location.hostname || 'localhost';
   const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  // when served by our own node server on 3001, reuse same port; else default 3001
-  const port = location.port || '3001';
-  return `${proto}//${host}:${port}`;
+  // On deployed HTTPS (Railway/Render) there's no explicit port — use host directly.
+  // Locally the server runs on 3001, so fall back to that only when port is absent and not HTTPS.
+  if (location.port) return `${proto}//${host}:${location.port}`;
+  if (location.protocol === 'https:') return `${proto}//${host}`;
+  return `${proto}//${host}:3001`;
 })();
 
 // === STATE ===
