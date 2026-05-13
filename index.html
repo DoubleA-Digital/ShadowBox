@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>SHADOW BOX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* === RESET & BASE === */
+  *,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; background:#0a0a0a; color:#f0f0f0; font-family:'Inter',sans-serif;
+    overflow:hidden; -webkit-tap-highlight-color:transparent; user-select:none; }
+  button { font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; }
+  input { font-family:inherit; }
+  kbd { font-family:'Inter',monospace; font-size:10px; background:#222; padding:2px 5px;
+    border-radius:3px; border:1px solid #333; color:#888; margin-left:4px; }
+  .title-font { font-family:'Bebas Neue',sans-serif; letter-spacing:0.04em; }
+
+  /* === LAYOUT === */
+  #app { width:100vw; height:100vh; position:relative; overflow:hidden; }
+  .screen { position:absolute; inset:0; display:none; flex-direction:column;
+    align-items:center; justify-content:center; padding:24px; }
+  .screen.active { display:flex; }
+
+  /* === LANDING === */
+  #screen-landing .title { font-family:'Bebas Neue',sans-serif; font-size:clamp(64px,14vw,160px);
+    letter-spacing:0.06em; line-height:0.9; text-align:center;
+    background:linear-gradient(180deg,#fff,#888); -webkit-background-clip:text; background-clip:text;
+    color:transparent; filter:drop-shadow(0 0 30px rgba(255,255,255,0.08)); }
+  #screen-landing .subtitle { color:#666; font-size:14px; letter-spacing:0.3em; margin-top:8px;
+    text-transform:uppercase; }
+  .btn-stack { margin-top:48px; display:flex; flex-direction:column; gap:16px; min-width:280px; }
+  .btn { padding:18px 28px; background:#111; border:1px solid #222; color:#f0f0f0;
+    font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:0.12em;
+    transition:transform .15s, background .2s, border-color .2s; }
+  .btn:hover { background:#1a1a1a; border-color:#444; transform:translateY(-2px); }
+  .btn:active { transform:translateY(0); }
+  .btn.primary { background:linear-gradient(180deg,#1f1f1f,#0d0d0d); border-color:#444; }
+  .btn.ghost { background:transparent; border-color:#222; color:#888; }
+  .btn:disabled { opacity:0.4; cursor:not-allowed; }
+
+  /* animated background */
+  #bg-canvas { position:absolute; inset:0; z-index:-1; opacity:0.5; }
+
+  /* === FORM SCREENS === */
+  .form-card { background:#111; border:1px solid #222; border-radius:8px; padding:32px;
+    width:100%; max-width:440px; }
+  .form-card h2 { font-family:'Bebas Neue',sans-serif; font-size:36px; letter-spacing:0.08em;
+    margin-bottom:24px; }
+  .field { margin-bottom:18px; }
+  .field label { display:block; font-size:11px; color:#888; letter-spacing:0.15em;
+    text-transform:uppercase; margin-bottom:8px; }
+  .field input[type=text] { width:100%; padding:12px; background:#0a0a0a; border:1px solid #222;
+    border-radius:4px; color:#f0f0f0; font-size:16px; outline:none; }
+  .field input[type=text]:focus { border-color:#444; }
+  .color-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; }
+  .color-swatch { aspect-ratio:1; border-radius:50%; border:2px solid transparent; cursor:pointer;
+    transition:transform .15s, border-color .15s; }
+  .color-swatch:hover { transform:scale(1.1); }
+  .color-swatch.selected { border-color:#fff; transform:scale(1.15); }
+  .settings-row { display:flex; align-items:center; justify-content:space-between;
+    padding:8px 0; font-size:13px; color:#ccc; }
+  .settings-row input[type=number] { width:60px; background:#0a0a0a; border:1px solid #222;
+    color:#f0f0f0; padding:4px 6px; border-radius:3px; text-align:center; }
+  .settings-row input[type=checkbox] { width:18px; height:18px; accent-color:#666; }
+  .row { display:flex; gap:12px; }
+  .row > * { flex:1; }
+
+  /* === LOBBY === */
+  #screen-lobby { padding:24px; }
+  .lobby-wrap { width:100%; max-width:900px; display:grid; grid-template-columns:1fr 1fr;
+    gap:24px; }
+  .player-card { background:#111; border:1px solid #222; border-radius:8px; padding:20px;
+    min-height:160px; display:flex; flex-direction:column; }
+  .player-card .pname { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:0.06em; }
+  .player-card .pmeta { display:flex; align-items:center; gap:10px; margin-top:6px; color:#888;
+    font-size:12px; }
+  .color-dot { width:14px; height:14px; border-radius:50%; }
+  .ready-badge { margin-top:auto; display:inline-block; align-self:flex-start;
+    padding:6px 12px; border-radius:4px; font-size:11px; letter-spacing:0.18em;
+    text-transform:uppercase; background:#222; color:#888; }
+  .ready-badge.ready { background:#22c55e; color:#000; }
+  .empty-slot { display:flex; align-items:center; justify-content:center; color:#444;
+    font-family:'Bebas Neue',sans-serif; font-size:24px; letter-spacing:0.15em; }
+  .room-bar { width:100%; max-width:900px; display:flex; justify-content:space-between;
+    align-items:center; margin-bottom:16px; padding:12px 18px; background:#111;
+    border:1px solid #222; border-radius:8px; }
+  .room-code { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:0.4em; }
+  .copy-btn { padding:6px 12px; font-size:11px; letter-spacing:0.15em; background:#222;
+    border-radius:4px; color:#ccc; }
+  .copy-btn:hover { background:#333; }
+  .lobby-actions { margin-top:20px; width:100%; max-width:900px; display:flex; gap:12px; }
+  .chat-panel { width:100%; max-width:900px; margin-top:16px; background:#111; border:1px solid #222;
+    border-radius:8px; padding:12px; }
+  .chat-log { height:120px; overflow-y:auto; font-size:13px; padding-right:6px; }
+  .chat-msg { padding:3px 0; }
+  .chat-msg .who { color:#888; margin-right:6px; }
+  .chat-input { width:100%; margin-top:8px; padding:10px; background:#0a0a0a; border:1px solid #222;
+    border-radius:4px; color:#f0f0f0; outline:none; }
+  .spec-count { color:#888; font-size:12px; margin-top:6px; }
+
+  /* === GAME === */
+  #screen-game { padding:0; display:none; }
+  #screen-game.active { display:block; }
+  #game-canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .hud { position:absolute; top:0; left:0; right:0; padding:16px 20px; z-index:5;
+    display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; }
+  .hud-side { flex:1; max-width:280px; pointer-events:auto; }
+  .hud-side.right { text-align:right; }
+  .hud-name { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:0.08em;
+    display:flex; align-items:center; gap:8px; }
+  .hud-side.right .hud-name { justify-content:flex-end; }
+  .hud-score { font-family:'Bebas Neue',sans-serif; font-size:42px; line-height:1;
+    margin-top:4px; }
+  .mindset-bar { height:6px; background:#1a1a1a; border-radius:3px; overflow:hidden;
+    margin-top:8px; position:relative; }
+  .mindset-fill { height:100%; transition:width .35s ease, background .3s; }
+  .mindset-label { font-size:10px; letter-spacing:0.18em; color:#666; margin-top:4px;
+    text-transform:uppercase; }
+  .mindset-label.locked { color:#eab308; }
+  .mindset-label.tilted { color:#ef4444; }
+  .streak-badge { display:inline-block; padding:4px 8px; background:rgba(239,68,68,0.18);
+    border:1px solid rgba(239,68,68,0.4); border-radius:4px; font-size:12px; color:#fca5a5;
+    margin-top:6px; }
+  .center-hud { position:absolute; top:24px; left:50%; transform:translateX(-50%);
+    text-align:center; pointer-events:none; }
+  .round-label { font-family:'Bebas Neue',sans-serif; font-size:14px; letter-spacing:0.4em;
+    color:#888; }
+  .phase-label { font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:0.2em;
+    margin-top:2px; }
+  .timer-wrap { width:240px; height:4px; background:#1a1a1a; border-radius:2px;
+    margin:8px auto 0; overflow:hidden; }
+  .timer-fill { height:100%; background:#f0f0f0; width:100%; transform-origin:left;
+    transition:transform .08s linear; }
+  .timer-fill.warning { background:#ef4444; animation:pulse .4s infinite; }
+  @keyframes pulse { 50% { opacity:.5; } }
+  .center-msg { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    font-family:'Bebas Neue',sans-serif; font-size:clamp(48px,10vw,120px); letter-spacing:0.1em;
+    pointer-events:none; opacity:0; }
+  .center-msg.show { animation:popIn 1.2s ease; }
+  @keyframes popIn {
+    0% { opacity:0; transform:translate(-50%,-50%) scale(.5); }
+    20% { opacity:1; transform:translate(-50%,-50%) scale(1.1); }
+    70% { opacity:1; transform:translate(-50%,-50%) scale(1); }
+    100% { opacity:0; transform:translate(-50%,-50%) scale(1); }
+  }
+
+  /* input panel */
+  .panel { position:absolute; bottom:16px; left:50%; transform:translateX(-50%);
+    z-index:10; background:rgba(17,17,17,0.85); border:1px solid #222; border-radius:12px;
+    padding:14px; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  .panel-title { font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:0.3em;
+    color:#888; text-align:center; margin-bottom:10px; text-transform:uppercase; }
+  .rps-grid { display:flex; gap:10px; }
+  .rps-btn { padding:18px 22px; background:#1a1a1a; border:1px solid #2a2a2a; border-radius:8px;
+    font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:0.1em; min-width:110px;
+    display:flex; flex-direction:column; align-items:center; gap:6px; color:#f0f0f0;
+    transition:all .15s; }
+  .rps-btn:hover:not(:disabled) { background:#222; border-color:#444; transform:translateY(-2px); }
+  .rps-btn:disabled { opacity:0.4; cursor:not-allowed; }
+  .rps-btn.selected { background:#fff; color:#000; border-color:#fff; }
+  .rps-btn .emoji { font-size:32px; }
+  .dir-grid { display:grid; grid-template-columns:80px 80px 80px;
+    grid-template-rows:80px 80px 80px; gap:6px; }
+  .dir-btn { background:#1a1a1a; border:1px solid #2a2a2a; border-radius:8px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:0.1em;
+    color:#f0f0f0; transition:all .15s; }
+  .dir-btn .arrow { font-size:28px; line-height:1; }
+  .dir-btn:hover:not(:disabled) { background:#222; border-color:#444; transform:scale(1.05); }
+  .dir-btn:disabled { opacity:0.25; text-decoration:line-through; cursor:not-allowed; }
+  .dir-btn.selected { background:#fff; color:#000; border-color:#fff; }
+  .dir-btn.up { grid-column:2; grid-row:1; }
+  .dir-btn.left { grid-column:1; grid-row:2; }
+  .dir-btn.right { grid-column:3; grid-row:2; }
+  .dir-btn.down { grid-column:2; grid-row:3; }
+  .panel.tilted .rps-grid, .panel.tilted .dir-grid { animation:tiltShake .35s; }
+  @keyframes tiltShake {
+    0% { transform:translateX(0); }
+    25% { transform:translateX(-6px) rotate(-1deg); }
+    75% { transform:translateX(6px) rotate(1deg); }
+    100% { transform:translateX(0); }
+  }
+  .locked-msg { text-align:center; color:#888; font-size:13px; margin-top:8px;
+    letter-spacing:0.12em; text-transform:uppercase; }
+
+  /* pattern tracker + side meta */
+  .pattern-row { display:flex; align-items:center; gap:6px; margin-top:8px; font-size:11px;
+    color:#666; }
+  .hud-side.right .pattern-row { justify-content:flex-end; }
+  .pattern-arrow { display:inline-block; width:18px; height:18px; line-height:18px;
+    text-align:center; background:#1a1a1a; border:1px solid #2a2a2a; border-radius:3px;
+    font-size:11px; color:#aaa; }
+  .pattern-arrow.warn { background:rgba(239,68,68,0.2); color:#fca5a5; border-color:rgba(239,68,68,0.4); }
+
+  /* taunt button */
+  .taunt-strip { position:absolute; bottom:16px; right:16px; z-index:10;
+    display:flex; flex-direction:column; gap:6px; }
+  .taunt-strip.left { right:auto; left:16px; }
+  .taunt-btn { padding:8px 14px; background:rgba(17,17,17,0.85); border:1px solid #222;
+    border-radius:6px; font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:0.15em;
+    color:#ccc; }
+  .taunt-btn:hover:not(:disabled) { background:#222; }
+  .taunt-btn:disabled { opacity:0.3; cursor:not-allowed; }
+
+  /* top-right controls */
+  .top-controls { position:absolute; top:12px; right:12px; z-index:20; display:flex; gap:6px; }
+  .icon-btn { width:36px; height:36px; background:rgba(17,17,17,0.85); border:1px solid #222;
+    border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:16px; }
+  .icon-btn:hover { background:#222; }
+
+  /* overlays */
+  .flash-overlay { position:absolute; inset:0; background:transparent; pointer-events:none;
+    z-index:8; transition:background .12s; }
+  .clutch-tint { filter:drop-shadow(0 0 40px rgba(234,179,8,0.7)) brightness(1.1); }
+
+  /* === RESULT === */
+  #screen-result .result-card { background:#111; border:1px solid #222; border-radius:12px;
+    padding:48px; text-align:center; max-width:560px; width:100%; }
+  .winner-name { font-family:'Bebas Neue',sans-serif; font-size:64px; letter-spacing:0.06em; }
+  .winner-sub { color:#888; letter-spacing:0.3em; font-size:12px; text-transform:uppercase;
+    margin-bottom:24px; }
+  .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:24px;
+    text-align:left; }
+  .stat-block { background:#0a0a0a; border:1px solid #1a1a1a; border-radius:8px; padding:14px; }
+  .stat-block h4 { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:0.1em;
+    margin-bottom:8px; }
+  .stat-line { font-size:12px; color:#aaa; padding:2px 0; display:flex; justify-content:space-between; }
+  .stat-line span:last-child { color:#fff; font-weight:700; }
+
+  /* === MOBILE === */
+  @media (max-width:720px) {
+    .lobby-wrap { grid-template-columns:1fr; }
+    .rps-btn { padding:14px 12px; min-width:0; font-size:14px; flex:1; }
+    .rps-btn .emoji { font-size:24px; }
+    .dir-grid { grid-template-columns:70px 70px 70px; grid-template-rows:70px 70px 70px; }
+    .hud-side { max-width:160px; }
+    .hud-score { font-size:32px; }
+    .winner-name { font-size:44px; }
+    .stat-grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- === LANDING === -->
+  <div id="screen-landing" class="screen active">
+    <div class="title">SHADOW<br>BOX</div>
+    <div class="subtitle">A game of reads</div>
+    <div class="btn-stack">
+      <button class="btn primary" data-goto="create">CREATE ROOM</button>
+      <button class="btn" data-goto="join">JOIN ROOM</button>
+    </div>
+  </div>
+
+  <!-- === CREATE === -->
+  <div id="screen-create" class="screen">
+    <div class="form-card">
+      <h2>CREATE ROOM</h2>
+      <div class="field">
+        <label>Your name</label>
+        <input type="text" id="create-name" maxlength="16" placeholder="FIGHTER" />
+      </div>
+      <div class="field">
+        <label>Your color</label>
+        <div class="color-grid" id="create-colors"></div>
+      </div>
+      <div class="field">
+        <label>Settings</label>
+        <div class="settings-row"><span>Rounds to win</span><input type="number" id="set-rounds" value="3" min="1" max="9" /></div>
+        <div class="settings-row"><span>Timer (ms)</span><input type="number" id="set-timer" value="3000" min="1500" max="10000" step="500" /></div>
+        <div class="settings-row"><span>Taunts enabled</span><input type="checkbox" id="set-taunts" checked /></div>
+        <div class="settings-row"><span>Pattern tracker</span><input type="checkbox" id="set-pattern" checked /></div>
+      </div>
+      <div class="row">
+        <button class="btn ghost" data-goto="landing">BACK</button>
+        <button class="btn primary" id="btn-create">OPEN ROOM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- === JOIN === -->
+  <div id="screen-join" class="screen">
+    <div class="form-card">
+      <h2>JOIN ROOM</h2>
+      <div class="field">
+        <label>Your name</label>
+        <input type="text" id="join-name" maxlength="16" placeholder="CHALLENGER" />
+      </div>
+      <div class="field">
+        <label>Your color</label>
+        <div class="color-grid" id="join-colors"></div>
+      </div>
+      <div class="field">
+        <label>Room code</label>
+        <input type="text" id="join-code" maxlength="4" placeholder="XXXX" style="text-transform:uppercase;letter-spacing:0.4em;font-size:22px;text-align:center;font-family:'Bebas Neue';" />
+      </div>
+      <div class="row">
+        <button class="btn ghost" data-goto="landing">BACK</button>
+        <button class="btn primary" id="btn-join">JOIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- === LOBBY === -->
+  <div id="screen-lobby" class="screen">
+    <div class="room-bar">
+      <div>
+        <div style="color:#666; font-size:11px; letter-spacing:0.2em;">ROOM CODE</div>
+        <div class="room-code" id="lobby-code">----</div>
+      </div>
+      <button class="copy-btn" id="copy-btn">COPY LINK</button>
+    </div>
+    <div class="lobby-wrap" id="lobby-players"></div>
+    <div class="spec-count" id="spec-count" style="display:none;"></div>
+    <div class="lobby-actions">
+      <button class="btn ghost" id="lobby-leave">LEAVE</button>
+      <button class="btn" id="lobby-ready">READY UP</button>
+      <button class="btn primary" id="lobby-start" disabled>START GAME</button>
+    </div>
+    <div class="chat-panel">
+      <div class="chat-log" id="chat-log"></div>
+      <input class="chat-input" id="chat-input" placeholder="Type message and press Enter..." maxlength="200" />
+    </div>
+  </div>
+
+  <!-- === GAME === -->
+  <div id="screen-game" class="screen">
+    <canvas id="game-canvas"></canvas>
+    <div class="flash-overlay" id="flash-overlay"></div>
+    <div class="hud">
+      <div class="hud-side left">
+        <div class="hud-name"><span class="color-dot" id="hud-dot-l"></span><span id="hud-name-l">P1</span></div>
+        <div class="hud-score" id="hud-score-l">0</div>
+        <div class="mindset-bar"><div class="mindset-fill" id="mindset-l"></div></div>
+        <div class="mindset-label" id="mindset-lbl-l">MINDSET 50</div>
+        <div class="streak-badge" id="streak-l" style="display:none;"></div>
+        <div class="pattern-row" id="pattern-l"></div>
+      </div>
+      <div class="hud-side right">
+        <div class="hud-name"><span id="hud-name-r">P2</span><span class="color-dot" id="hud-dot-r"></span></div>
+        <div class="hud-score" id="hud-score-r">0</div>
+        <div class="mindset-bar"><div class="mindset-fill" id="mindset-r"></div></div>
+        <div class="mindset-label" id="mindset-lbl-r">MINDSET 50</div>
+        <div class="streak-badge" id="streak-r" style="display:none;"></div>
+        <div class="pattern-row" id="pattern-r"></div>
+      </div>
+    </div>
+    <div class="center-hud">
+      <div class="round-label" id="round-label">ROUND 1</div>
+      <div class="phase-label" id="phase-label">READY</div>
+      <div class="timer-wrap"><div class="timer-fill" id="timer-fill"></div></div>
+    </div>
+    <div class="center-msg" id="center-msg"></div>
+
+    <div class="top-controls">
+      <button class="icon-btn" id="btn-mute" title="Mute">♪</button>
+      <button class="icon-btn" id="btn-leave-game" title="Leave">✕</button>
+    </div>
+
+    <div class="taunt-strip" id="taunt-strip">
+      <button class="taunt-btn" data-taunt="0">SHRUG <span id="taunt-count">3</span></button>
+      <button class="taunt-btn" data-taunt="1">SLASH</button>
+      <button class="taunt-btn" data-taunt="2">DANCE</button>
+    </div>
+
+    <div class="panel" id="input-panel"></div>
+  </div>
+
+  <!-- === RESULT === -->
+  <div id="screen-result" class="screen">
+    <div class="result-card">
+      <div class="winner-sub">VICTOR</div>
+      <div class="winner-name" id="winner-name">—</div>
+      <div id="result-score" style="color:#888; margin-top:8px;">0 — 0</div>
+      <div class="stat-grid" id="stat-grid"></div>
+      <div class="row" style="margin-top:24px;">
+        <button class="btn ghost" id="btn-new-opp">NEW OPPONENT</button>
+        <button class="btn primary" id="btn-rematch">REMATCH</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// === CONSTANTS ===
+const COLORS = {
+  blue:   '#3b82f6',
+  red:    '#ef4444',
+  green:  '#22c55e',
+  purple: '#a855f7',
+  orange: '#f97316',
+  gold:   '#eab308',
+};
+const DIRS = ['up','down','left','right'];
+const DIR_ARROW = { up:'↑', down:'↓', left:'←', right:'→' };
+
+const WS_URL = (() => {
+  const p = new URLSearchParams(location.search);
+  if (p.get('server')) return p.get('server');
+  const host = location.hostname || 'localhost';
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  // when served by our own node server on 3001, reuse same port; else default 3001
+  const port = location.port || '3001';
+  return `${proto}//${host}:${port}`;
+})();
+
+// === STATE ===
+const state = {
+  ws: null,
+  side: null,
+  roomCode: null,
+  myName: null,
+  myColor: null,
+  players: [null, null],
+  spectators: 0,
+  phase: null,
+  round: 1,
+  exchange: 0,
+  swiper: null,
+  scores: { left:0, right:0 },
+  swiperUsedDirs: [],
+  myInput: null,
+  locked: false,
+  streaks: { left:0, right:0 },
+  mindset: { left:50, right:50 },
+  tauntsLeft: 3,
+  patternHistory: { left:[], right:[] },
+  stats: {},
+  settings: { roundsToWin:3, timerMs:3000, taunts:true, patternTracker:true },
+  muted: false,
+  spectator: false,
+  phaseEndsAt: 0,
+  phaseTimeLimit: 0,
+  lastExchanges: [],
+  isHost: false,
+};
+
+// === FIGHTER STATE (for animation) ===
+const fighters = {
+  left:  { state:'idle', stateStart:0, stateDur:0, dir:null, color:'#3b82f6', hp:1, shakeX:0, shakeY:0 },
+  right: { state:'idle', stateStart:0, stateDur:0, dir:null, color:'#ef4444', hp:1, shakeX:0, shakeY:0 },
+};
+let particles = [];
+let screenShake = 0;
+
+// === NETWORK ===
+function connect() {
+  if (state.ws && state.ws.readyState <= 1) return;
+  const ws = new WebSocket(WS_URL);
+  state.ws = ws;
+  ws.onopen = () => { /* connected */ };
+  ws.onmessage = (e) => {
+    let msg; try { msg = JSON.parse(e.data); } catch { return; }
+    handleServer(msg);
+  };
+  ws.onclose = () => { setTimeout(() => { if (state.roomCode) connect(); }, 1500); };
+  ws.onerror = () => {};
+}
+function wsSend(obj) {
+  if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify(obj));
+}
+
+function handleServer(msg) {
+  switch (msg.type) {
+    case 'joined':
+      state.side = msg.side; state.roomCode = msg.roomCode;
+      state.spectator = !!msg.spectator;
+      showScreen('lobby');
+      $('#lobby-code').textContent = state.roomCode;
+      break;
+    case 'room_state': {
+      state.players = msg.players;
+      state.settings = msg.settings;
+      const me = msg.players.find(p => p && p.side === state.side);
+      if (me) state.isHost = !!me.isHost;
+      renderLobby();
+      break;
+    }
+    case 'game_start':
+      state.round = msg.round || 1;
+      state.scores = { left:0, right:0 };
+      state.streaks = { left:0, right:0 };
+      state.mindset = { left:50, right:50 };
+      state.tauntsLeft = 3;
+      state.patternHistory = { left:[], right:[] };
+      // fighter colors
+      if (state.players[0]) fighters.left.color = state.players[0].color;
+      if (state.players[1]) fighters.right.color = state.players[1].color;
+      setFighterState('left','idle'); setFighterState('right','idle');
+      showScreen('game');
+      renderHUD();
+      flashCenter('FIGHT');
+      AUD.rpsReveal();
+      break;
+    case 'phase':
+      state.phase = msg.phase;
+      state.round = msg.round || state.round;
+      state.exchange = msg.exchange || 0;
+      state.swiper = msg.swiper;
+      state.swiperUsedDirs = msg.swiperUsedDirs || [];
+      state.mindset = msg.mindset || state.mindset;
+      state.streaks = msg.streaks || state.streaks;
+      state.phaseTimeLimit = msg.timeLimit;
+      state.phaseEndsAt = Date.now() + msg.timeLimit;
+      state.myInput = null;
+      state.locked = false;
+      renderHUD();
+      renderInputPanel();
+      $('#phase-label').textContent = msg.phase === 'rps' ? 'READ' : (state.swiper === state.side ? 'STRIKE' : 'DODGE');
+      break;
+    case 'rps_result':
+      flashCenter(msg.winner === 'tie' ? 'TIE' : (msg.winner === state.side ? 'ATTACKER' : 'DEFENDER'));
+      AUD.rpsReveal();
+      break;
+    case 'exchange_result':
+      handleExchangeResult(msg);
+      break;
+    case 'round_result':
+      handleRoundResult(msg);
+      break;
+    case 'match_result':
+      handleMatchResult(msg);
+      break;
+    case 'chat':
+      addChat(msg.from, msg.text);
+      break;
+    case 'taunt':
+      setFighterState(msg.side, 'taunt_'+msg.tauntType, 1200);
+      AUD.taunt(msg.tauntType);
+      if (msg.side === state.side) {
+        state.tauntsLeft = msg.tauntsLeft;
+        $('#taunt-count').textContent = state.tauntsLeft;
+      }
+      break;
+    case 'spectator_join':
+      state.spectators = msg.count;
+      const sc = $('#spec-count');
+      if (msg.count > 0) { sc.style.display='block'; sc.textContent = `${msg.count} spectator${msg.count>1?'s':''} watching`; }
+      else sc.style.display='none';
+      break;
+    case 'timeout':
+      flashCenter('TIMEOUT', 600);
+      break;
+    case 'error':
+      alert(msg.msg);
+      break;
+  }
+}
+
+function handleExchangeResult(msg) {
+  const swiper = msg.swiper;
+  const dodger = swiper === 'left' ? 'right' : 'left';
+  state.swiperUsedDirs = msg.swiperUsedDirs;
+  state.mindset = msg.mindset || state.mindset;
+  state.streaks[swiper] = msg.streak;
+  if (!msg.hit) state.streaks[swiper] = 0;
+  // pattern history
+  state.patternHistory[swiper].push(msg.swiperDir);
+  state.patternHistory[dodger].push(msg.dodgerDir);
+  if (state.patternHistory[swiper].length > 5) state.patternHistory[swiper].shift();
+  if (state.patternHistory[dodger].length > 5) state.patternHistory[dodger].shift();
+
+  // animate
+  setFighterState(swiper, 'swipe_'+msg.swiperDir, 600);
+  setFighterState(dodger, 'dodge_'+msg.dodgerDir, 600);
+
+  setTimeout(() => {
+    if (msg.hit) {
+      setFighterState(dodger, 'hit', 600);
+      screenShake = Math.min(20, 6 + msg.streak * 3);
+      flashOverlay('rgba(255,51,51,0.3)');
+      spawnParticles(fighters[swiper].color);
+      if (msg.streak >= 3) AUD.hitStreak3();
+      else if (msg.streak === 2) AUD.hitStreak2();
+      else AUD.hit();
+    } else {
+      setFighterState(swiper, 'miss', 600);
+      flashOverlay('rgba(51,255,136,0.18)');
+      AUD.miss();
+    }
+  }, 250);
+
+  renderHUD();
+}
+
+function handleRoundResult(msg) {
+  state.scores = msg.scores;
+  state.mindset = msg.mindset || state.mindset;
+  state.streaks = { left:0, right:0 };
+  const winner = msg.winner;
+  const loser = winner === 'left' ? 'right' : 'left';
+  setFighterState(winner, 'win_round', 2500);
+  setFighterState(loser, 'lose_round', 2500);
+  flashCenter(winner === state.side ? 'ROUND WIN' : 'ROUND LOST');
+  AUD.roundWin();
+
+  // comeback detection
+  const myScore = state.scores[state.side];
+  const oppScore = state.scores[state.side === 'left' ? 'right' : 'left'];
+  if (winner === state.side) {
+    if (oppScore >= 2 && myScore === oppScore + 1 - 1) {} // pure noise check
+    if (oppScore >= 2 && myScore === 1) setTimeout(() => flashCenter('COMEBACK!'), 1400);
+    if (oppScore >= 2 && myScore === 2) {
+      setTimeout(() => flashCenter('CLUTCH MODE'), 1400);
+      document.querySelector('#screen-game canvas').classList.add('clutch-tint');
+    }
+  }
+  renderHUD();
+}
+
+function handleMatchResult(msg) {
+  state.scores = msg.scores;
+  setFighterState(msg.winner, 'win_match', 3000);
+  setFighterState(msg.winner === 'left' ? 'right' : 'left', 'lose_round', 3000);
+  AUD.matchWin();
+  flashCenter(msg.winner === state.side ? 'VICTORY' : 'DEFEAT');
+  setTimeout(() => {
+    showScreen('result');
+    renderResult(msg);
+  }, 2800);
+}
+
+// === UI HELPERS ===
+function $(sel) { return document.querySelector(sel); }
+function $$(sel) { return document.querySelectorAll(sel); }
+
+function showScreen(name) {
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  const el = $('#screen-' + name);
+  if (el) el.classList.add('active');
+  if (name === 'game') {
+    document.querySelector('#screen-game canvas').classList.remove('clutch-tint');
+  }
+}
+
+function flashCenter(text, duration) {
+  const el = $('#center-msg');
+  el.textContent = text;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
+
+function flashOverlay(color) {
+  const el = $('#flash-overlay');
+  el.style.background = color;
+  setTimeout(() => { el.style.background = 'transparent'; }, 180);
+}
+
+// === LOBBY ===
+function renderLobby() {
+  const wrap = $('#lobby-players');
+  wrap.innerHTML = '';
+  for (let i = 0; i < 2; i++) {
+    const p = state.players[i];
+    const card = document.createElement('div');
+    card.className = 'player-card';
+    if (!p) {
+      card.classList.add('empty-slot');
+      card.innerHTML = 'WAITING...';
+    } else {
+      card.innerHTML = `
+        <div class="pname">${escapeHtml(p.name)}</div>
+        <div class="pmeta"><span class="color-dot" style="background:${p.color}"></span>
+          ${p.connected ? 'CONNECTED' : 'DISCONNECTED'}${p.isHost ? ' · HOST' : ''}</div>
+        <div class="ready-badge ${p.ready?'ready':''}">${p.ready?'READY':'NOT READY'}</div>
+      `;
+    }
+    wrap.appendChild(card);
+  }
+  // buttons
+  const bothReady = state.players[0] && state.players[1] && state.players[0].ready && state.players[1].ready;
+  $('#lobby-start').disabled = !(state.isHost && bothReady);
+  $('#lobby-start').style.display = state.isHost ? '' : 'none';
+  $('#lobby-ready').style.display = state.spectator ? 'none' : '';
+}
+
+function addChat(from, text) {
+  const log = $('#chat-log');
+  const div = document.createElement('div');
+  div.className = 'chat-msg';
+  div.innerHTML = `<span class="who">${escapeHtml(from)}:</span>${escapeHtml(text)}`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// === HUD ===
+function renderHUD() {
+  const l = state.players[0], r = state.players[1];
+  if (l) { $('#hud-name-l').textContent = l.name; $('#hud-dot-l').style.background = l.color; }
+  if (r) { $('#hud-name-r').textContent = r.name; $('#hud-dot-r').style.background = r.color; }
+  $('#hud-score-l').textContent = state.scores.left;
+  $('#hud-score-r').textContent = state.scores.right;
+  $('#round-label').textContent = `ROUND ${state.round} · BO${state.settings.roundsToWin*2-1}`;
+
+  // mindset
+  for (const side of ['left','right']) {
+    const v = state.mindset[side];
+    const bar = $('#mindset-'+side[0]);
+    const lbl = $('#mindset-lbl-'+side[0]);
+    bar.style.width = v + '%';
+    const p = state.players[side === 'left' ? 0 : 1];
+    bar.style.background = p ? p.color : '#888';
+    lbl.classList.remove('locked','tilted');
+    if (v >= 100) { lbl.textContent = '🔒 LOCKED IN'; lbl.classList.add('locked'); }
+    else if (v <= 0) { lbl.textContent = '😤 TILTED'; lbl.classList.add('tilted'); }
+    else lbl.textContent = `MINDSET ${Math.round(v)}`;
+  }
+  // streaks
+  for (const side of ['left','right']) {
+    const el = $('#streak-'+side[0]);
+    const s = state.streaks[side];
+    if (s >= 1) { el.style.display=''; el.textContent = '🔥'.repeat(s) + ` STREAK ${s}`; }
+    else el.style.display = 'none';
+  }
+  // pattern tracker
+  for (const side of ['left','right']) {
+    const el = $('#pattern-'+side[0]);
+    if (!state.settings.patternTracker) { el.innerHTML = ''; continue; }
+    const hist = state.patternHistory[side].slice(-3);
+    let warn = false;
+    if (hist.length >= 2 && hist[hist.length-1] === hist[hist.length-2]) warn = true;
+    el.innerHTML = 'LAST: ' + hist.map((d,i) => {
+      const isLast = i === hist.length-1;
+      return `<span class="pattern-arrow ${warn&&isLast?'warn':''}">${DIR_ARROW[d]}</span>`;
+    }).join('');
+  }
+  // taunts
+  $('#taunt-count').textContent = state.tauntsLeft;
+  $$('.taunt-btn').forEach(b => b.disabled = state.tauntsLeft <= 0 || state.phase === null);
+  $('#taunt-strip').style.display = state.settings.taunts && !state.spectator ? '' : 'none';
+  // position taunt strip to my side
+  const tStrip = $('#taunt-strip');
+  if (state.side === 'left') tStrip.classList.add('left'); else tStrip.classList.remove('left');
+}
+
+// === INPUT PANEL ===
+function renderInputPanel() {
+  const panel = $('#input-panel');
+  if (state.spectator) { panel.style.display = 'none'; return; }
+  panel.style.display = '';
+  // tilted? apply visual shake
+  panel.classList.toggle('tilted', state.mindset[state.side] <= 0);
+
+  if (state.phase === 'rps') {
+    panel.innerHTML = `
+      <div class="panel-title">CHOOSE</div>
+      <div class="rps-grid">
+        <button class="rps-btn" data-choice="rock"><span class="emoji">🪨</span>ROCK<kbd>1</kbd></button>
+        <button class="rps-btn" data-choice="paper"><span class="emoji">🗞</span>PAPER<kbd>2</kbd></button>
+        <button class="rps-btn" data-choice="scissors"><span class="emoji">✂️</span>SCISSORS<kbd>3</kbd></button>
+      </div>
+      <div class="locked-msg" id="locked-msg" style="display:none;">Waiting for opponent...</div>
+    `;
+    panel.querySelectorAll('.rps-btn').forEach(b => {
+      b.addEventListener('click', () => submitRPS(b.dataset.choice));
+    });
+  } else if (state.phase === 'swipe') {
+    const amSwiper = state.swiper === state.side;
+    panel.innerHTML = `
+      <div class="panel-title">${amSwiper ? 'STRIKE — PICK DIRECTION' : 'DODGE — PICK DIRECTION'}</div>
+      <div class="dir-grid">
+        <button class="dir-btn up"    data-dir="up"><span class="arrow">↑</span>UP<kbd>W</kbd></button>
+        <button class="dir-btn left"  data-dir="left"><span class="arrow">←</span>LEFT<kbd>A</kbd></button>
+        <button class="dir-btn right" data-dir="right"><span class="arrow">→</span>RIGHT<kbd>D</kbd></button>
+        <button class="dir-btn down"  data-dir="down"><span class="arrow">↓</span>DOWN<kbd>S</kbd></button>
+      </div>
+      <div class="locked-msg" id="locked-msg" style="display:none;">Waiting for opponent...</div>
+    `;
+    panel.querySelectorAll('.dir-btn').forEach(b => {
+      if (amSwiper && state.swiperUsedDirs.includes(b.dataset.dir)) b.disabled = true;
+      b.addEventListener('click', () => submitDir(b.dataset.dir));
+    });
+  } else {
+    panel.innerHTML = '';
+  }
+}
+
+function submitRPS(choice) {
+  if (state.locked) return;
+  state.locked = true;
+  state.myInput = choice;
+  wsSend({ type:'rps_input', choice });
+  AUD.tick();
+  $$('#input-panel .rps-btn').forEach(b => {
+    if (b.dataset.choice === choice) b.classList.add('selected');
+    b.disabled = true;
+  });
+  const lm = $('#locked-msg'); if (lm) lm.style.display = '';
+}
+function submitDir(dir) {
+  if (state.locked) return;
+  const amSwiper = state.swiper === state.side;
+  if (amSwiper && state.swiperUsedDirs.includes(dir)) return;
+  state.locked = true;
+  state.myInput = dir;
+  wsSend({ type:'direction_input', dir });
+  AUD.tick();
+  $$('#input-panel .dir-btn').forEach(b => {
+    if (b.dataset.dir === dir) b.classList.add('selected');
+    b.disabled = true;
+  });
+  const lm = $('#locked-msg'); if (lm) lm.style.display = '';
+}
+
+// === TIMER LOOP ===
+function tickTimer() {
+  if (state.phase && state.phaseTimeLimit > 0) {
+    const remaining = Math.max(0, state.phaseEndsAt - Date.now());
+    const ratio = remaining / state.phaseTimeLimit;
+    const fill = $('#timer-fill');
+    if (fill) {
+      fill.style.transform = `scaleX(${ratio})`;
+      if (remaining < 1000) fill.classList.add('warning'); else fill.classList.remove('warning');
+    }
+  } else {
+    const fill = $('#timer-fill');
+    if (fill) { fill.style.transform = 'scaleX(0)'; fill.classList.remove('warning'); }
+  }
+  requestAnimationFrame(tickTimer);
+}
+
+// === CANVAS / ANIMATION ===
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = window.innerWidth * dpr;
+  canvas.height = window.innerHeight * dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function setFighterState(side, st, dur) {
+  const f = fighters[side];
+  f.state = st;
+  f.stateStart = performance.now();
+  f.stateDur = dur || 600;
+  if (st.startsWith('swipe_')) f.dir = st.slice(6);
+  if (st.startsWith('dodge_')) f.dir = st.slice(6);
+}
+
+function spawnParticles(color) {
+  const w = window.innerWidth, h = window.innerHeight;
+  const cx = w/2, cy = h*0.55;
+  for (let i = 0; i < 14; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 2 + Math.random() * 4;
+    particles.push({ x:cx, y:cy, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 1, life:600, born:performance.now(), color });
+  }
+}
+
+function easeOut(t) { return 1 - Math.pow(1-t, 3); }
+
+function drawFighter(side, baseX, baseY) {
+  const f = fighters[side];
+  const now = performance.now();
+  const t = Math.min(1, (now - f.stateStart) / f.stateDur);
+  let offX = 0, offY = 0, leanX = 0, leanY = 0, armReach = 0, armDir = null;
+  let scale = 1, flash = 0, slumped = 0, raised = 0, jump = 0, wobble = 0;
+
+  // idle breathing
+  const breath = Math.sin(now / 700) * 2;
+  offY = breath;
+
+  if (f.state.startsWith('dodge_')) {
+    const dir = f.dir;
+    const amt = (t < 0.5 ? t*2 : (1-t)*2) * 30;
+    if (dir === 'up')    leanY = -amt;
+    if (dir === 'down')  leanY = amt;
+    if (dir === 'left')  leanX = -amt;
+    if (dir === 'right') leanX = amt;
+  } else if (f.state.startsWith('swipe_')) {
+    armDir = f.dir;
+    armReach = (t < 0.4 ? (t/0.4) : (1 - (t-0.4)/0.6)) * 50;
+  } else if (f.state === 'hit') {
+    flash = 1 - t;
+    const back = side === 'left' ? -1 : 1;
+    offX = back * 25 * (1 - easeOut(t));
+    wobble = Math.sin(t * Math.PI * 6) * 3 * (1-t);
+  } else if (f.state === 'miss') {
+    const fwd = side === 'left' ? 1 : -1;
+    offX = fwd * 20 * Math.sin(t * Math.PI);
+  } else if (f.state === 'win_round') {
+    raised = Math.min(1, t*2);
+  } else if (f.state === 'lose_round') {
+    slumped = Math.min(1, t*2);
+  } else if (f.state === 'win_match') {
+    jump = Math.sin(t * Math.PI * 2) * 30;
+    raised = 1;
+  } else if (f.state.startsWith('taunt_')) {
+    const tt = parseInt(f.state.slice(6),10);
+    if (tt === 0) { // shrug
+      raised = Math.sin(t * Math.PI * 4) * 0.5 + 0.5;
+    } else if (tt === 1) { // throat slash
+      armReach = Math.sin(t * Math.PI * 2) * 30;
+      armDir = side === 'left' ? 'right' : 'left';
+    } else { // dance
+      offX = Math.sin(t * Math.PI * 6) * 12;
+    }
+  }
+
+  const x = baseX + offX + leanX + wobble;
+  const y = baseY + offY + leanY - jump + slumped * 15;
+
+  ctx.save();
+  ctx.translate(x, y);
+  if (side === 'right') ctx.scale(-1, 1);
+
+  // glow
+  ctx.shadowColor = f.color;
+  ctx.shadowBlur = 24;
+
+  // body silhouette - boxer
+  ctx.fillStyle = flash > 0 ? `rgba(255,80,80,${0.6 + flash*0.4})` : '#1a1a1a';
+  ctx.strokeStyle = f.color;
+  ctx.lineWidth = 3;
+
+  const headR = 18;
+  const torsoH = 60;
+  const torsoW = 36;
+
+  // head
+  ctx.beginPath();
+  ctx.arc(0, -torsoH - headR + 4, headR, 0, Math.PI*2);
+  ctx.fill(); ctx.stroke();
+
+  // torso
+  ctx.beginPath();
+  ctx.moveTo(-torsoW/2, -torsoH);
+  ctx.lineTo(torsoW/2, -torsoH);
+  ctx.lineTo(torsoW/2 - 4, 0);
+  ctx.lineTo(-torsoW/2 + 4, 0);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // arms (boxing stance — fists raised near face)
+  ctx.lineWidth = 6;
+  // back arm
+  ctx.beginPath();
+  ctx.moveTo(-12, -torsoH + 10);
+  let backFistX = -22, backFistY = -torsoH - 4;
+  if (raised > 0) { backFistY -= 30 * raised; backFistX -= 10 * raised; }
+  ctx.lineTo(backFistX, backFistY);
+  ctx.stroke();
+  ctx.fillStyle = f.color;
+  ctx.beginPath(); ctx.arc(backFistX, backFistY, 7, 0, Math.PI*2); ctx.fill();
+
+  // front arm (punches go here)
+  let frontFistX = 22, frontFistY = -torsoH - 4;
+  if (armDir) {
+    if (armDir === 'up')    { frontFistY -= armReach; }
+    if (armDir === 'down')  { frontFistY += armReach * 0.5; }
+    if (armDir === 'left')  { frontFistX -= armReach; frontFistY -= 10; }
+    if (armDir === 'right') { frontFistX += armReach; frontFistY -= 10; }
+  }
+  if (raised > 0) { frontFistY -= 30 * raised; frontFistX += 10 * raised; }
+  if (slumped > 0) { frontFistY += 30 * slumped; frontFistX += 8 * slumped; }
+  ctx.strokeStyle = f.color;
+  ctx.beginPath();
+  ctx.moveTo(12, -torsoH + 10);
+  ctx.lineTo(frontFistX, frontFistY);
+  ctx.stroke();
+  ctx.fillStyle = f.color;
+  ctx.beginPath(); ctx.arc(frontFistX, frontFistY, 8, 0, Math.PI*2); ctx.fill();
+
+  // legs (fighting stance)
+  ctx.strokeStyle = f.color;
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-16, 40); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(18, 40); ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawParticles(now) {
+  particles = particles.filter(p => now - p.born < p.life);
+  for (const p of particles) {
+    const age = now - p.born;
+    const t = age / p.life;
+    p.x += p.vx; p.y += p.vy;
+    p.vy += 0.15;
+    ctx.save();
+    ctx.globalAlpha = 1 - t;
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(p.x, p.y, 4*(1-t)+1, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawBackground() {
+  const w = window.innerWidth, h = window.innerHeight;
+  // ring floor
+  const grad = ctx.createRadialGradient(w/2, h*0.7, 50, w/2, h*0.7, h*0.8);
+  grad.addColorStop(0, '#161616');
+  grad.addColorStop(1, '#050505');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,w,h);
+  // floor line
+  ctx.strokeStyle = '#1a1a1a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, h*0.78);
+  ctx.lineTo(w, h*0.78);
+  ctx.stroke();
+}
+
+function gameLoop() {
+  const now = performance.now();
+  const w = window.innerWidth, h = window.innerHeight;
+
+  // screen shake
+  let sx = 0, sy = 0;
+  if (screenShake > 0) {
+    sx = (Math.random()-0.5) * screenShake;
+    sy = (Math.random()-0.5) * screenShake;
+    screenShake *= 0.85;
+    if (screenShake < 0.2) screenShake = 0;
+  }
+  ctx.save();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.translate(sx, sy);
+  drawBackground();
+  drawFighter('left',  w * 0.28, h * 0.7);
+  drawFighter('right', w * 0.72, h * 0.7);
+  drawParticles(now);
+  ctx.restore();
+
+  requestAnimationFrame(gameLoop);
+}
+requestAnimationFrame(gameLoop);
+
+// === AUDIO ===
+const AUD = {
+  ctx: null,
+  init() { try { this.ctx = new (window.AudioContext||window.webkitAudioContext)(); } catch {} },
+  ensure() { if (!this.ctx) this.init(); return this.ctx; },
+  _noise(dur) {
+    const ctx = this.ensure(); if (!ctx || state.muted) return null;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate*dur), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random()*2-1;
+    const src = ctx.createBufferSource(); src.buffer = buf;
+    return src;
+  },
+  _tone(freq, dur, type='sine', vol=0.2) {
+    const ctx = this.ensure(); if (!ctx || state.muted) return;
+    const osc = ctx.createOscillator(); const g = ctx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  },
+  hit() {
+    const ctx = this.ensure(); if (!ctx || state.muted) return;
+    this._tone(80, 0.15, 'sine', 0.4);
+    const src = this._noise(0.12); if (!src) return;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.3, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12);
+    const f = ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=400;
+    src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
+  },
+  miss() {
+    const ctx = this.ensure(); if (!ctx || state.muted) return;
+    const src = this._noise(0.2); if (!src) return;
+    const f = ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=800;
+    f.frequency.exponentialRampToValueAtTime(200, ctx.currentTime + 0.2);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.2);
+    src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
+  },
+  hitStreak2() { this.hit(); setTimeout(() => this.hit(), 90); },
+  hitStreak3() {
+    this.hit();
+    const ctx = this.ensure(); if (!ctx || state.muted) return;
+    const src = this._noise(0.9); if (!src) return;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.25, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
+    const f = ctx.createBiquadFilter(); f.type='bandpass'; f.frequency.value=600;
+    src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
+  },
+  rpsReveal() {
+    const ctx = this.ensure(); if (!ctx || state.muted) return;
+    const src = this._noise(0.4); if (!src) return;
+    const f = ctx.createBiquadFilter(); f.type='highpass'; f.frequency.value=2000;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.15, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+    src.connect(f); f.connect(g); g.connect(ctx.destination); src.start();
+  },
+  roundWin() {
+    this._tone(523, 0.6, 'triangle', 0.18);
+    this._tone(659, 0.6, 'triangle', 0.18);
+    this._tone(784, 0.6, 'triangle', 0.18);
+  },
+  matchWin() {
+    const notes = [523, 659, 784, 1046];
+    notes.forEach((n,i) => setTimeout(() => this._tone(n, 0.5, 'triangle', 0.22), i*120));
+    setTimeout(() => {
+      this._tone(523, 1.5, 'triangle', 0.2);
+      this._tone(659, 1.5, 'triangle', 0.2);
+      this._tone(784, 1.5, 'triangle', 0.2);
+    }, 500);
+  },
+  tick() { this._tone(1200, 0.03, 'square', 0.08); },
+  taunt(type) {
+    if (type === 0) { this._tone(220, 0.2, 'sawtooth', 0.15); }
+    else if (type === 1) { this._tone(440, 0.1, 'square', 0.18); this._tone(330, 0.15, 'square', 0.18); }
+    else { [440, 554, 659, 880].forEach((n,i) => setTimeout(() => this._tone(n, 0.12, 'triangle', 0.15), i*80)); }
+  },
+};
+
+// === KEYBOARD INPUT ===
+document.addEventListener('keydown', (e) => {
+  if (state.phase === 'rps' && !state.locked) {
+    if (e.key === '1') submitRPS('rock');
+    if (e.key === '2') submitRPS('paper');
+    if (e.key === '3') submitRPS('scissors');
+  } else if (state.phase === 'swipe' && !state.locked) {
+    const k = e.key.toLowerCase();
+    if (k === 'w' || e.key === 'ArrowUp') submitDir('up');
+    if (k === 'a' || e.key === 'ArrowLeft') submitDir('left');
+    if (k === 's' || e.key === 'ArrowDown') submitDir('down');
+    if (k === 'd' || e.key === 'ArrowRight') submitDir('right');
+  }
+});
+
+// === COLOR PICKERS ===
+function buildColorPicker(container, initial) {
+  const c = $(container);
+  c.innerHTML = '';
+  const keys = Object.keys(COLORS);
+  let chosen = initial || keys[0];
+  keys.forEach(k => {
+    const s = document.createElement('div');
+    s.className = 'color-swatch' + (k === chosen ? ' selected' : '');
+    s.style.background = COLORS[k];
+    s.dataset.key = k;
+    s.addEventListener('click', () => {
+      chosen = k;
+      c.querySelectorAll('.color-swatch').forEach(x => x.classList.toggle('selected', x.dataset.key === k));
+      c._chosen = COLORS[k];
+    });
+    c.appendChild(s);
+  });
+  c._chosen = COLORS[chosen];
+}
+
+// === BG CANVAS animation ===
+const bgCanvas = $('#bg-canvas');
+const bgCtx = bgCanvas.getContext('2d');
+function resizeBg() {
+  bgCanvas.width = window.innerWidth;
+  bgCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeBg); resizeBg();
+const bgDots = [];
+for (let i = 0; i < 40; i++) bgDots.push({ x:Math.random(), y:Math.random(), v:0.0002 + Math.random()*0.0006, r:Math.random()*2+1 });
+function bgLoop() {
+  const w = bgCanvas.width, h = bgCanvas.height;
+  bgCtx.clearRect(0,0,w,h);
+  for (const d of bgDots) {
+    d.y -= d.v;
+    if (d.y < 0) d.y = 1;
+    bgCtx.fillStyle = `rgba(255,255,255,${0.15 + d.r*0.05})`;
+    bgCtx.beginPath(); bgCtx.arc(d.x*w, d.y*h, d.r, 0, Math.PI*2); bgCtx.fill();
+  }
+  requestAnimationFrame(bgLoop);
+}
+bgLoop();
+
+// === RESULT SCREEN ===
+function renderResult(msg) {
+  const winnerSide = msg.winner;
+  const winnerPlayer = state.players[winnerSide === 'left' ? 0 : 1];
+  $('#winner-name').textContent = winnerPlayer ? winnerPlayer.name : winnerSide.toUpperCase();
+  $('#winner-name').style.color = winnerPlayer ? winnerPlayer.color : '#fff';
+  $('#result-score').textContent = `${msg.scores.left} — ${msg.scores.right}`;
+  const grid = $('#stat-grid');
+  grid.innerHTML = '';
+  ['left','right'].forEach(side => {
+    const s = msg.allStats[side];
+    const p = state.players[side === 'left' ? 0 : 1];
+    const hitPct = s.totalExchanges ? Math.round((s.hits/(s.hits+s.misses||1))*100) : 0;
+    const fav = Object.entries(s.favoriteDirs).sort((a,b)=>b[1]-a[1])[0];
+    const block = document.createElement('div');
+    block.className = 'stat-block';
+    block.innerHTML = `
+      <h4 style="color:${p?p.color:'#fff'}">${p?escapeHtml(p.name):side}</h4>
+      <div class="stat-line"><span>Hit rate</span><span>${hitPct}%</span></div>
+      <div class="stat-line"><span>Hits / Misses</span><span>${s.hits} / ${s.misses}</span></div>
+      <div class="stat-line"><span>Max streak</span><span>${s.maxStreak}</span></div>
+      <div class="stat-line"><span>Favorite dir</span><span>${fav && fav[1]?DIR_ARROW[fav[0]]+' '+fav[0]:'—'}</span></div>
+      <div class="stat-line"><span>Timeouts</span><span>${s.timeouts}</span></div>
+      <div class="stat-line"><span>Taunts used</span><span>${s.tauntsUsed}</span></div>
+    `;
+    grid.appendChild(block);
+  });
+}
+
+// === INIT / WIRING ===
+function init() {
+  buildColorPicker('#create-colors', 'blue');
+  buildColorPicker('#join-colors', 'red');
+
+  // url params
+  const params = new URLSearchParams(location.search);
+  if (params.get('room')) {
+    $('#join-code').value = params.get('room').toUpperCase();
+  }
+
+  // goto buttons
+  document.body.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-goto]');
+    if (t) {
+      AUD.ensure();
+      showScreen(t.dataset.goto);
+    }
+  });
+
+  $('#btn-create').addEventListener('click', () => {
+    const name = $('#create-name').value.trim() || 'FIGHTER';
+    const color = $('#create-colors')._chosen;
+    state.myName = name; state.myColor = color;
+    const settings = {
+      roundsToWin: parseInt($('#set-rounds').value,10) || 3,
+      timerMs: parseInt($('#set-timer').value,10) || 3000,
+      taunts: $('#set-taunts').checked,
+      patternTracker: $('#set-pattern').checked,
+    };
+    connect();
+    const trySend = () => {
+      if (state.ws && state.ws.readyState === 1) wsSend({ type:'create_room', name, color, settings });
+      else setTimeout(trySend, 100);
+    };
+    trySend();
+  });
+
+  $('#btn-join').addEventListener('click', () => {
+    const name = $('#join-name').value.trim() || 'CHALLENGER';
+    const color = $('#join-colors')._chosen;
+    const code = $('#join-code').value.trim().toUpperCase();
+    if (code.length !== 4) return alert('Enter 4-character room code');
+    state.myName = name; state.myColor = color;
+    connect();
+    const trySend = () => {
+      if (state.ws && state.ws.readyState === 1) wsSend({ type:'join_room', name, color, roomCode: code });
+      else setTimeout(trySend, 100);
+    };
+    trySend();
+  });
+
+  $('#copy-btn').addEventListener('click', () => {
+    const url = `${location.origin}${location.pathname}?room=${state.roomCode}`;
+    navigator.clipboard.writeText(url).then(() => {
+      $('#copy-btn').textContent = 'COPIED';
+      setTimeout(() => $('#copy-btn').textContent = 'COPY LINK', 1500);
+    }).catch(() => {
+      prompt('Copy this link:', url);
+    });
+  });
+
+  $('#lobby-ready').addEventListener('click', () => {
+    const me = state.players.find(p => p && p.side === state.side);
+    const newReady = !(me && me.ready);
+    wsSend({ type:'ready', ready: newReady });
+  });
+  $('#lobby-start').addEventListener('click', () => wsSend({ type:'start_game' }));
+  $('#lobby-leave').addEventListener('click', () => {
+    if (state.ws) state.ws.close();
+    state.roomCode = null;
+    showScreen('landing');
+  });
+
+  $('#chat-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const text = e.target.value.trim();
+      if (text) { wsSend({ type:'chat', text }); e.target.value = ''; }
+    }
+  });
+
+  $('#btn-mute').addEventListener('click', () => {
+    state.muted = !state.muted;
+    $('#btn-mute').textContent = state.muted ? '✕' : '♪';
+  });
+  $('#btn-leave-game').addEventListener('click', () => {
+    if (confirm('Leave game?')) {
+      if (state.ws) state.ws.close();
+      state.roomCode = null;
+      showScreen('landing');
+    }
+  });
+
+  document.querySelectorAll('.taunt-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      if (state.tauntsLeft <= 0) return;
+      wsSend({ type:'taunt', tauntType: parseInt(b.dataset.taunt,10) });
+    });
+  });
+
+  $('#btn-rematch').addEventListener('click', () => {
+    wsSend({ type:'rematch' });
+    $('#btn-rematch').textContent = 'WAITING...';
+    $('#btn-rematch').disabled = true;
+  });
+  $('#btn-new-opp').addEventListener('click', () => {
+    if (state.ws) state.ws.close();
+    state.roomCode = null;
+    showScreen('landing');
+  });
+
+  requestAnimationFrame(tickTimer);
+}
+init();
+</script>
+</body>
+</html>
