@@ -451,17 +451,26 @@ let particles = [];
 let screenShake = 0;
 
 // === NETWORK ===
-function connect() {
-  if (state.ws && state.ws.readyState <= 1) return;
+function connect(onReady, onFail) {
+  if (state.ws && state.ws.readyState === 0) {
+    // already connecting — wait for it
+    const orig = state.ws.onopen;
+    state.ws.onopen = (e) => { if (orig) orig(e); if (onReady) onReady(); };
+    return;
+  }
+  if (state.ws && state.ws.readyState === 1) { if (onReady) onReady(); return; }
   const ws = new WebSocket(WS_URL);
   state.ws = ws;
-  ws.onopen = () => { /* connected */ };
+  ws.onopen = () => { if (onReady) onReady(); };
   ws.onmessage = (e) => {
     let msg; try { msg = JSON.parse(e.data); } catch { return; }
     handleServer(msg);
   };
   ws.onclose = () => { setTimeout(() => { if (state.roomCode) connect(); }, 1500); };
-  ws.onerror = () => {};
+  ws.onerror = (err) => {
+    console.error('[SHADOW BOX] WS error', WS_URL, err);
+    if (onFail) onFail();
+  };
 }
 function wsSend(obj) {
   if (state.ws && state.ws.readyState === 1) state.ws.send(JSON.stringify(obj));
@@ -1240,12 +1249,18 @@ function init() {
       taunts: $('#set-taunts').checked,
       patternTracker: $('#set-pattern').checked,
     };
-    connect();
-    const trySend = () => {
-      if (state.ws && state.ws.readyState === 1) wsSend({ type:'create_room', name, color, settings });
-      else setTimeout(trySend, 100);
-    };
-    trySend();
+    const btn = $('#btn-create');
+    btn.textContent = 'CONNECTING...'; btn.disabled = true;
+    connect(
+      () => {
+        btn.textContent = 'OPEN ROOM'; btn.disabled = false;
+        wsSend({ type:'create_room', name, color, settings });
+      },
+      () => {
+        btn.textContent = 'OPEN ROOM'; btn.disabled = false;
+        alert('Could not connect to server. Check your connection.');
+      }
+    );
   });
 
   $('#btn-join').addEventListener('click', () => {
@@ -1254,12 +1269,17 @@ function init() {
     const code = $('#join-code').value.trim().toUpperCase();
     if (code.length !== 4) return alert('Enter 4-character room code');
     state.myName = name; state.myColor = color;
-    connect();
-    const trySend = () => {
-      if (state.ws && state.ws.readyState === 1) wsSend({ type:'join_room', name, color, roomCode: code });
-      else setTimeout(trySend, 100);
-    };
-    trySend();
+    const btn = $('#btn-join');
+    btn.textContent = 'CONNECTING...'; btn.disabled = true;
+    connect(
+      () => {
+        btn.textContent = 'JOIN'; btn.disabled = false;
+        wsSend({ type:'join_room', name, color, roomCode: code });
+      },
+      () => {
+        btn.textContent = 'JOIN'; btn.disabled = false;
+        alert('Could not connect to server. Check your connection.');
+      }
   });
 
   $('#copy-btn').addEventListener('click', () => {
